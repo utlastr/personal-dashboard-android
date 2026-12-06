@@ -67,6 +67,11 @@
     text('role-badge', state.role === 'work' ? 'Work phone' : 'Personal phone');
     $('permission').hidden = !!state.permission;
     const limits = state.limits || {};
+    const game = state.game || {};
+    const remaining = value => `${Math.ceil(Math.max(0, value || 0) / 1000 / 60)} 分钟`;
+    text('game-status', game.remaining > 0 ? `${game.purpose} · 剩余 ${remaining(game.remaining)}` : game.cooldown > 0 ? `游戏已到时 · 冷却剩余 ${remaining(game.cooldown)}` : '暂无游戏计时');
+    $('game-extension').hidden = !game.canExtend;
+    $('game-add').disabled = !game.canExtend;
     const accessPath = 'Accessibility > Downloaded apps > Personal Dashboard App Limits';
     const accessStatus = limits.accessibilityGranted
       ? limits.accessibility ? 'App limits are active.' : 'Accessibility is on. The service is disconnected.'
@@ -79,6 +84,7 @@
       : 'App icons remain visible.'}`);
     $('limit-error').hidden = !limits.error; text('limit-error', limits.error || '');
     $('limit-alarm').hidden = !limits.enabled || !limits.canHide || limits.exact;
+    $('limit-background').hidden = !limits.enabled || limits.backgroundAllowed;
     $('message').hidden = !state.message; text('message', state.message || '');
     const weekly = period === 'week';
     const elapsedDays = Math.max(1, state.dates.filter(date => date <= today()).length);
@@ -150,7 +156,18 @@
   $('close-device').onclick = () => $('device-dialog').close();
   for (const id of ['app-detail', 'device-dialog']) $(id).onclick = event => { if (event.target === $(id)) { const r = $(id).getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) $(id).close(); } };
   $('grant').onclick = () => bridge?.permission();
+  $('game-add').onclick = () => { text('game-error', bridge?.extendGame($('game-extra').value) || '加时已保存，本次不能再次加时。'); render(); };
+  $('load-games').onclick = () => {
+    $('game-apps').replaceChildren();
+    for (const app of JSON.parse(bridge?.gameApps() || '[]').sort((a,b) => a.name.localeCompare(b.name))) {
+      const label = document.createElement('label'), input = document.createElement('input');
+      input.type = 'checkbox'; input.checked = app.game;
+      input.onchange = () => { const error = bridge?.classifyGame(app.package, input.checked); if (error) text('game-error', error); };
+      label.style.display = 'block'; label.append(input, document.createTextNode(app.name)); $('game-apps').append(label);
+    }
+  };
   $('limit-grant').onclick = $('limit-access').onclick = () => bridge?.limitPermission();
+  $('limit-background').onclick = () => bridge?.backgroundPermission();
   $('limit-alarm').onclick = () => bridge?.exactAlarmPermission();
   $('limits-enabled').onchange = () => {
     const saved = bridge?.limits($('limits-enabled').checked);

@@ -144,15 +144,41 @@ public final class MainActivity extends Activity {
                     .put("paired",!p.getString("token","").isEmpty()).put("version",Updates.NAME)
                     .put("synced",p.getLong("synced",0)).put("collected",p.getLong("collected",0))
                     .put("message",operation).put("limits",AppLimits.state(MainActivity.this))
+                    .put("game",GameSessions.state(MainActivity.this))
                     .put("update",Updates.state(MainActivity.this)).toString();
             } catch(Exception error) { return "{\"message\":"+JSONObject.quote(error.toString())+"}"; }
         }
         @JavascriptInterface public void permission() {
             runOnUiThread(()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS,Uri.parse("package:"+getPackageName()))));
         }
+        @JavascriptInterface public String gameApps() {
+            try { return GameSessions.apps(MainActivity.this).toString(); } catch(Exception e) { return "[]"; }
+        }
+        @JavascriptInterface public String classifyGame(String pkg,boolean game) {
+            java.util.Set<String> values=new java.util.HashSet<>(Collector.prefs(MainActivity.this).getStringSet("gamePackages",java.util.Collections.emptySet()));
+            if(game) values.add(pkg); else values.remove(pkg);
+            return Collector.prefs(MainActivity.this).edit().putStringSet("gamePackages",values).commit()?"":"分类保存失败";
+        }
+        @JavascriptInterface public String extendGame(String duration) {
+            try { GameSessions.extend(MainActivity.this,duration); return ""; } catch(Exception e) { return e.getMessage(); }
+        }
         @JavascriptInterface public void refresh() { MainActivity.this.refresh(false); }
         @JavascriptInterface public void limitPermission() {
-            runOnUiThread(()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+            runOnUiThread(()->{
+                Intent details=new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+                    .putExtra(Intent.EXTRA_COMPONENT_NAME,new ComponentName(MainActivity.this,AppLimitService.class));
+                try { startActivity(details); }
+                catch(ActivityNotFoundException unsupported) { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            });
+        }
+        @JavascriptInterface public void backgroundPermission() {
+            runOnUiThread(()->{
+                Intent request=new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:"+getPackageName()));
+                try { startActivity(request); }
+                catch(ActivityNotFoundException unsupported) {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+                }
+            });
         }
         @JavascriptInterface public void exactAlarmPermission() {
             if(Build.VERSION.SDK_INT>=31)

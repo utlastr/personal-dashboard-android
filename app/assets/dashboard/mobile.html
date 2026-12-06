@@ -16,6 +16,7 @@
 <div id="permission" hidden><p>Usage access is off.</p><button id="grant">Open usage access settings</button></div>
 <div id="limit-notice" hidden><p id="limit-notice-text"></p><button id="limit-grant">Open accessibility settings</button></div>
 <div id="message" role="status" hidden></div>
+<section class="usage-panel"><h2>游戏计时</h2><p id="game-status" role="status"></p><p>确认目标后连续倒计时；最终结束后所有游戏冷却 10 分钟。</p><div id="game-extension" hidden><input id="game-extra" placeholder="加时，例如 5、10m" aria-label="加时时长"><button id="game-add">使用唯一一次加时</button></div><p id="game-error" role="status"></p></section>
 <section class="usage-panel app-panel"><div class="section-head"><h2>App usage</h2></div><div id="apps" class="rows"></div></section>
 <footer><span id="sync-state"></span><span id="collect-state"></span></footer>
 </main>
@@ -28,11 +29,13 @@
 <dialog id="device-dialog" aria-labelledby="device-title">
 <div class="dialog-head"><h2 id="device-title">Device and connection</h2><button id="close-device" class="icon-button" aria-label="Close" title="Close">×</button></div>
 <h2>App limits</h2>
+<p>哔哩哔哩／抖音推荐页由搜索按钮覆盖。第三方界面版本不兼容时保持屏蔽。</p>
+<details><summary>游戏分类（系统分类自动识别；可补充漏识别应用）</summary><button id="load-games">读取已安装应用</button><div id="game-apps"></div></details>
 <label class="limit-switch"><input id="limits-enabled" type="checkbox" checked>Enable daily app limits</label>
 <p>Bilibili 22:00–23:00<br>Douyin 16:30–18:00</p>
 <p id="limit-status" role="status"></p>
 <p id="limit-error" role="status" hidden></p>
-<div class="update-actions"><button id="limit-access">Open accessibility settings</button><button id="limit-alarm" hidden>Allow exact alarms</button></div>
+<div class="update-actions"><button id="limit-access">Open accessibility settings</button><button id="limit-background" hidden>Allow background activity</button><button id="limit-alarm" hidden>Allow exact alarms</button></div>
 <form id="config"><label for="name">Device name</label><input id="name" required maxlength="80">
 <label for="role">Device role</label><select id="role"><option value="personal">Personal phone</option><option value="work">Work phone</option></select>
 <label for="server">Desktop server address</label><input id="server" type="url" placeholder="http://192.168.1.244:5668" autocomplete="off">

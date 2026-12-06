@@ -53,6 +53,8 @@ final class AppLimits {
         apply(c,ZonedDateTime.now());
     }
     static synchronized void apply(Context c,ZonedDateTime now) {
+        ReliabilityService.start(c);
+        if(!enabled(c)) c.stopService(new Intent(c,ReliabilityService.class));
         SharedPreferences prefs=Collector.prefs(c);
         Set<String> managed=new HashSet<>(prefs.getStringSet("limitHidden",Collections.emptySet()));
         String error="";
@@ -86,6 +88,7 @@ final class AppLimits {
     }
     static synchronized boolean setEnabled(Context c,boolean enabled) {
         if(!saveEnabled(c,enabled)) return false;
+        if(!enabled) c.stopService(new Intent(c,ReliabilityService.class));
         apply(c);
         // A failed restore must stay visible instead of silently reporting disabled.
         return Collector.prefs(c).getString("limitError","").isEmpty();
@@ -117,6 +120,7 @@ final class AppLimits {
             .anyMatch(id->service.equals(ComponentName.unflattenFromString(id)));
         AlarmManager alarms=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
         return new JSONObject().put("enabled",enabled(c)).put("canHide",hiding).put("accessibility",access)
+            .put("backgroundAllowed",((android.os.PowerManager)c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName()))
             .put("accessibilityGranted",granted)
             .put("exact",Build.VERSION.SDK_INT<31 || alarms.canScheduleExactAlarms())
             .put("error",Collector.prefs(c).getString("limitError",""))

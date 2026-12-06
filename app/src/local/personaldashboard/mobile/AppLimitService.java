@@ -15,6 +15,9 @@ public final class AppLimitService extends AccessibilityService {
     private final Handler timer=new Handler(Looper.getMainLooper());
     private final Runnable check=this::enforce;
     private boolean listening;
+    private SearchOnlyGuard searchGuard;
+    private String gated="";
+    private long gatedAt;
     private static final String CHANNEL="app_limits";
     private final BroadcastReceiver wake=new BroadcastReceiver() {
         public void onReceive(Context context,Intent intent) { enforce(); }
@@ -37,6 +40,8 @@ public final class AppLimitService extends AccessibilityService {
             listening=true;
         }
         active=true;
+        searchGuard=new SearchOnlyGuard(this);
+        ReliabilityService.start(this);
         updateForeground();
         enforce();
     }
@@ -68,6 +73,16 @@ public final class AppLimitService extends AccessibilityService {
     }
     private boolean block(String pkg) {
         if(!ready()) return false;
+        if(GameSessions.game(this,pkg)&&!GameSessions.allowed(this,pkg)) {
+            performGlobalAction(GLOBAL_ACTION_HOME);
+            long now=SystemClock.elapsedRealtime();
+            if(!pkg.equals(gated)||now-gatedAt>2000) {
+                gated=pkg; gatedAt=now;
+                startActivity(new Intent(this,GameGateActivity.class).putExtra("package",pkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            }
+            return true;
+        }
         return AppLimits.restricted(pkg) && !AppLimits.allowed(pkg,java.time.ZonedDateTime.now())
             && performGlobalAction(GLOBAL_ACTION_HOME);
     }
@@ -78,11 +93,16 @@ public final class AppLimitService extends AccessibilityService {
     }
     private void enforce() {
         timer.removeCallbacks(check);
-        if(!ready()) return;
+        if(!ready()) { if(searchGuard!=null) searchGuard.reset(); return; }
         try {
             AccessibilityNodeInfo activeRoot=getRootInActiveWindow();
             if(activeRoot!=null) {
-                try { if(activeRoot.getPackageName()!=null) block(activeRoot.getPackageName().toString()); }
+                try {
+                    if(activeRoot.getPackageName()!=null) {
+                        String pkg=activeRoot.getPackageName().toString();
+                        if(!block(pkg)) searchGuard.update(pkg,activeRoot); else searchGuard.reset();
+                    }
+                }
                 finally { activeRoot.recycle(); }
             }
             for(AccessibilityWindowInfo window:getWindows()) {
@@ -104,6 +124,7 @@ public final class AppLimitService extends AccessibilityService {
     public void onInterrupt() {}
     private void stopListening() {
         active=false;
+        if(searchGuard!=null) searchGuard.reset();
         stopForeground(STOP_FOREGROUND_REMOVE);
         timer.removeCallbacksAndMessages(null);
         if(listening) {

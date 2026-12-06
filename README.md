@@ -16,7 +16,25 @@ The PC overview displays the PC, work phone and personal phone side by side.
 
 Build output:
 
-`output/PersonalDashboard-0.1.10.apk` (Android 9+, ARM64 and x86_64)
+`output/PersonalDashboard-0.1.13.apk` (Android 9+, ARM64 and x86_64)
+
+0.1.13 adds a required goal and duration gate for Android-classified games and
+manually added game packages. The continuous timer survives app restarts, allows
+one extension from Dashboard (including immediately after expiry), and applies
+a shared ten-minute cooldown after the final deadline. Expired games are sent
+to Home; this does not kill the game process. Reboot invalidates the timer and
+starts a fresh cooldown without restoring the extension. Accessibility must stay
+enabled. System force-stop or revoked permissions cannot be prevented.
+
+Bilibili and Douyin open behind a search-only accessibility cover. The search
+button finds the app's accessible search control; unsupported versions remain
+covered. Selected Home/Recommend/Follow tabs restore the cover. Actual third-party
+app versions require device validation; custom views without accessible selected
+tab labels may not be recognized after entering search. Existing time windows
+still apply. This is an overlay, not a modification of third-party APKs.
+
+PowerShell-free build: `python tools/build-apk.py`.
+Isolated emulator regression: `python tools/test-game-limits.py`.
 
 The PC sync service is in `tools/mobile_service.py`. Data sync requires pairing.
 Updates are independent and use public GitHub Releases in
