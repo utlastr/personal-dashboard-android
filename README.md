@@ -16,7 +16,12 @@ The PC overview displays the PC, work phone and personal phone side by side.
 
 Build output:
 
-`output/PersonalDashboard-0.1.13.apk` (Android 9+, ARM64 and x86_64)
+`output/PersonalDashboard-0.1.14.apk` (Android 9+, ARM64 and x86_64)
+
+0.1.14 opens the public accessibility settings overview instead of OEM service
+details that can open to an error page. Usage access also opens its public
+overview. Unsupported actions fall back to system settings. Validate these
+routes with `python tools/test-game-limits.py --settings`.
 
 0.1.13 adds a required goal and duration gate for Android-classified games and
 manually added game packages. The continuous timer survives app restarts, allows

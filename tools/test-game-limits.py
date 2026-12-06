@@ -3,6 +3,8 @@ import os
 import runpy
 import subprocess
 import time
+import sys
+import json
 from pathlib import Path
 
 config=runpy.run_path(str(Path(__file__).with_name('build-apk.py')))
@@ -24,9 +26,10 @@ for attempt in range(90):
     except Exception: pass
     time.sleep(1)
 else: raise RuntimeError('Background emulator did not boot')
-device('install','-r',str(ROOT/'output/PersonalDashboard-0.1.13.apk'))
+release=json.loads((ROOT/'output/update-manifest.json').read_text(encoding='utf-8-sig'))
+device('install','-r',str(ROOT/'output'/release['apk']))
 classes=work/'classes'; classes.mkdir(exist_ok=True)
-sources=list((ROOT/'app/src').rglob('*.java'))+[ROOT/'tests/GameTests.java',ROOT/'tests/fixture/LimitActivity.java']
+sources=list((ROOT/'app/src').rglob('*.java'))+[ROOT/'tests/GameTests.java',ROOT/'tests/PermissionSettingsTests.java',ROOT/'tests/fixture/LimitActivity.java']
 args=work/'javac.args'; args.write_text('\n'.join(str(p).replace('\\','/') for p in sources),encoding='utf-8')
 run(JDK/'bin/javac.exe','-encoding','UTF-8','-source','8','-target','8','-classpath',PLATFORM,'-d',classes,'@'+str(args))
 def package(name,manifest,files):
@@ -41,7 +44,11 @@ def package(name,manifest,files):
 manifest=work/'AndroidManifest.xml'
 manifest.write_text((ROOT/'tests/fixture/AndroidManifest.xml').read_text().replace('fixture.template','fixture.game'),encoding='utf-8')
 package('fixture',manifest,[classes/'fixture/LimitActivity.class'])
-package('tests',ROOT/'tests/AndroidManifest.xml',list((classes/'local/personaldashboard/mobile').glob('GameTests*.class')))
-output=device('shell','am','instrument','-w','local.personaldashboard.mobile.tests/local.personaldashboard.mobile.GameTests')
+package('tests',ROOT/'tests/AndroidManifest.xml',list((classes/'local/personaldashboard/mobile').glob('*Tests*.class')))
+test='PermissionSettingsTests' if '--settings' in sys.argv else 'GameTests'
+if test=='GameTests':
+    device('shell','settings','put','secure','enabled_accessibility_services','null')
+    time.sleep(1)
+output=device('shell','am','instrument','-w','local.personaldashboard.mobile.tests/local.personaldashboard.mobile.'+test)
 (work/'result.txt').write_text(output,encoding='utf-8'); print(output)
 if 'INSTRUMENTATION_CODE: -1' not in output or 'PASS:' not in output: raise RuntimeError('Game regression tests failed')

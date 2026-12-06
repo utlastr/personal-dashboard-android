@@ -131,6 +131,20 @@ public final class MainActivity extends Activity {
         if(checkUpdate) checkUpdate(true);
     }
     private void checkUpdate(boolean force) { updater.submit(()->Updates.run(this,force)); }
+    void openPermissionSettings(String action) {
+        // Open the public settings overview: some OEM detail screens launch
+        // successfully but display an error instead of the service controls.
+        for(String destination:new String[]{action,Settings.ACTION_SETTINGS}) {
+            try {
+                startActivity(new Intent(destination));
+                return;
+            } catch(ActivityNotFoundException | SecurityException unsupported) {
+                android.util.Log.w("DashboardSettings","Settings destination unavailable: "+destination,unsupported);
+            }
+        }
+        operation="无法打开系统设置，请手动进入设置 → 无障碍 → 已下载的应用 → Personal Dashboard App Limits。";
+        Toast.makeText(this,operation,Toast.LENGTH_LONG).show();
+    }
     private final class Bridge {
         @JavascriptInterface public String state() {
             return report("day","");
@@ -149,7 +163,7 @@ public final class MainActivity extends Activity {
             } catch(Exception error) { return "{\"message\":"+JSONObject.quote(error.toString())+"}"; }
         }
         @JavascriptInterface public void permission() {
-            runOnUiThread(()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS,Uri.parse("package:"+getPackageName()))));
+            runOnUiThread(()->openPermissionSettings(Settings.ACTION_USAGE_ACCESS_SETTINGS));
         }
         @JavascriptInterface public String gameApps() {
             try { return GameSessions.apps(MainActivity.this).toString(); } catch(Exception e) { return "[]"; }
@@ -164,12 +178,7 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void refresh() { MainActivity.this.refresh(false); }
         @JavascriptInterface public void limitPermission() {
-            runOnUiThread(()->{
-                Intent details=new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
-                    .putExtra(Intent.EXTRA_COMPONENT_NAME,new ComponentName(MainActivity.this,AppLimitService.class));
-                try { startActivity(details); }
-                catch(ActivityNotFoundException unsupported) { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            });
+            runOnUiThread(()->openPermissionSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         }
         @JavascriptInterface public void backgroundPermission() {
             runOnUiThread(()->{

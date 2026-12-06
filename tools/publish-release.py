@@ -43,7 +43,7 @@ def api(url,method='GET',body=None,file=None):
     result=subprocess.run(args,input=headers,capture_output=True,text=True)
     if result.returncode: raise RuntimeError('GitHub request failed: '+result.stdout[:500]+result.stderr[:500])
     return json.loads(result.stdout) if result.stdout else {}
-notes='Adds game goals, flexible duration input, persistent countdown, one extension and a shared 10-minute cooldown. Adds Bilibili/Douyin search-only accessibility covers. Actual third-party app UI versions still require device validation. Requires accessibility permission; no root or ADB at runtime.'
+notes='Fixes permission settings buttons: opens the public accessibility overview instead of OEM-specific service details that can show an error. Usage access opens its public overview too. Unsupported settings actions fall back to main system settings. Game timers and search-only covers from 0.1.13 are retained; actual third-party app UI versions still require device validation.'
 release=api('https://api.github.com/repos/utlastr/personal-dashboard-android/releases','POST',dict(tag_name='v'+version,target_commitish='main',name='Personal Dashboard '+version,body=notes,draft=True))
 for file in (apk,ROOT/'output/update-manifest.json',source):
     result=api(release['upload_url'].split('{')[0]+'?name='+file.name,'POST',file=file)
