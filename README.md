@@ -99,6 +99,13 @@ exclusive; Douyin 16:30 inclusive to 18:00 exclusive, using phone local time.
 The connected phone's `com.bilibili.app.in` variant is included.
 The device menu shows actual capabilities and an enable/disable checkbox.
 Ordinary phones require the user to enable the accessibility service once.
+On ColorOS, also enable Personal Dashboard under Settings → Apps → Auto launch.
+The battery optimization exemption is separate: on the connected ColorOS 16
+phone, swiping away an app without Auto launch caused Athena to force-stop its
+package and Android cleared its accessibility entry. With Auto launch enabled,
+two real swipe-away/reopen cycles retained the entry and rebound the service.
+The device menu shows this setup step and links to Dashboard's public app info.
+This does not change global system optimization or other apps' permissions.
 It observes foreground package names only and returns home outside the window,
 including when the time window ends while an app is open; icons remain visible.
 Without accessibility or hiding permission, the interface reports inactive

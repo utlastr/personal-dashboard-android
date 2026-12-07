@@ -48,8 +48,13 @@ public final class PermissionSettingsTests extends Instrumentation {
                 if(action.equals(Settings.ACTION_ACCESSIBILITY_SETTINGS)&&!resumed.contains("AccessibilitySettings")) throw new AssertionError("Wrong accessibility destination: "+resumed);
                 if(action.equals(Settings.ACTION_USAGE_ACCESS_SETTINGS)&&!resumed.contains("UsageAccessSettings")) throw new AssertionError("Wrong usage destination: "+resumed);
             }
+            runOnMainSync(activity::openAppSettings);
+            Thread.sleep(800);
+            String details=shell("dumpsys activity activities");
+            if(!details.contains("dat=package:local.personaldashboard.mobile")||!details.contains("InstalledAppDetails"))
+                throw new AssertionError("Dashboard app settings did not open");
             runOnMainSync(activity::finish);
-            result.putString("result","PASS: safe area system bar insets, accessibility overview, usage access overview, unsupported-action fallback");
+            result.putString("result","PASS: safe area system bar insets, accessibility overview, usage access overview, unsupported-action fallback, Dashboard app settings");
             finish(Activity.RESULT_OK,result);
         } catch(Throwable error) { result.putString("error",error.toString()); finish(Activity.RESULT_CANCELED,result); }
     }

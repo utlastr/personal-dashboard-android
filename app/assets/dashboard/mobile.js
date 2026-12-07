@@ -114,7 +114,9 @@
       ? limits.exact ? 'Icons follow the schedule.' : 'Icon changes may be delayed until exact alarms are allowed.'
       : 'App icons remain visible.'}`);
     $('limit-error').hidden = !limits.error; text('limit-error', limits.error || '');
-    text('recovery-status', limits.recoveryGranted ? 'Authorization recovery is available after reopening Dashboard. Turn off App limits to disable protection.' : 'Automatic authorization recovery needs a one-time system permission. If Android removes accessibility authorization, enable the service again in Settings.');
+    text('recovery-status', limits.recoveryGranted ? 'Authorization recovery is available after reopening Dashboard. Turn off App limits to disable protection.' : limits.separateAutoLaunch ? 'After enabling accessibility, complete the Auto launch setup below to keep it available when reopening Dashboard.' : 'Automatic authorization recovery needs a one-time system permission. If Android removes accessibility authorization, enable the service again in Settings.');
+    $('auto-launch-help').hidden = !limits.enabled || !limits.separateAutoLaunch;
+    $('limit-app-settings').hidden = !limits.enabled || !limits.separateAutoLaunch;
     $('limit-alarm').hidden = !limits.enabled || !limits.canHide || limits.exact;
     $('limit-background').hidden = !limits.enabled || limits.backgroundAllowed;
     $('message').hidden = !state.message; text('message', state.message || '');
@@ -199,6 +201,7 @@
   };
   $('limit-grant').onclick = $('limit-access').onclick = () => bridge?.limitPermission();
   $('limit-background').onclick = () => bridge?.backgroundPermission();
+  $('limit-app-settings').onclick = () => bridge?.appSettings();
   $('limit-alarm').onclick = () => bridge?.exactAlarmPermission();
   $('limits-enabled').onchange = () => {
     const saved = bridge?.limits($('limits-enabled').checked);

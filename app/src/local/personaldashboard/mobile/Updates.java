@@ -14,8 +14,8 @@ import java.util.*;
 import org.json.*;
 
 final class Updates {
-    static final int VERSION=16;
-    static final String NAME="0.1.15";
+    static final int VERSION=17;
+    static final String NAME="0.1.16";
     static final String REPOSITORY="utlastr/personal-dashboard-android";
     static final String RELEASES="https://github.com/"+REPOSITORY+"/releases/";
     static final String API="https://api.github.com/repos/"+REPOSITORY+"/releases/";

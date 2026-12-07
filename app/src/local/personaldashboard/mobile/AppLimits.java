@@ -123,6 +123,7 @@ final class AppLimits {
             .put("recoveryGranted",c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")==PackageManager.PERMISSION_GRANTED)
             .put("backgroundAllowed",((android.os.PowerManager)c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName()))
             .put("accessibilityGranted",granted)
+            .put("separateAutoLaunch",Arrays.asList("oppo","oneplus","realme").contains(Build.MANUFACTURER.toLowerCase(Locale.ROOT)))
             .put("exact",Build.VERSION.SDK_INT<31 || alarms.canScheduleExactAlarms())
             .put("error",Collector.prefs(c).getString("limitError",""))
             .put("hidden",new JSONArray(Collector.prefs(c).getStringSet("limitHidden",Collections.emptySet())))

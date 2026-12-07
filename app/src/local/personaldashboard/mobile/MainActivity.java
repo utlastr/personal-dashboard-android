@@ -145,6 +145,13 @@ public final class MainActivity extends Activity {
         operation="无法打开系统设置，请手动进入设置 → 无障碍 → 已下载的应用 → Personal Dashboard App Limits。";
         Toast.makeText(this,operation,Toast.LENGTH_LONG).show();
     }
+    void openAppSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+        } catch(ActivityNotFoundException | SecurityException unsupported) {
+            openPermissionSettings(Settings.ACTION_SETTINGS);
+        }
+    }
     private final class Bridge {
         @JavascriptInterface public String state() {
             return report("day","");
@@ -180,6 +187,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void limitPermission() {
             runOnUiThread(()->openPermissionSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         }
+        @JavascriptInterface public void appSettings() { runOnUiThread(()->openAppSettings()); }
         @JavascriptInterface public void backgroundPermission() {
             runOnUiThread(()->{
                 Intent request=new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,Uri.parse("package:"+getPackageName()));
