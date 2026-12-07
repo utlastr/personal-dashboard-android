@@ -40,6 +40,7 @@ public final class AppLimitService extends AccessibilityService {
             listening=true;
         }
         active=true;
+        Collector.prefs(this).edit().putBoolean("keepAccessibility",true).apply();
         searchGuard=new SearchOnlyGuard(this);
         ReliabilityService.start(this);
         updateForeground();

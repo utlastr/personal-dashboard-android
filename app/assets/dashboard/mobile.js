@@ -67,11 +67,42 @@
     text('role-badge', state.role === 'work' ? 'Work phone' : 'Personal phone');
     $('permission').hidden = !!state.permission;
     const limits = state.limits || {};
-    const game = state.game || {};
-    const remaining = value => `${Math.ceil(Math.max(0, value || 0) / 1000 / 60)} 分钟`;
-    text('game-status', game.remaining > 0 ? `${game.purpose} · 剩余 ${remaining(game.remaining)}` : game.cooldown > 0 ? `游戏已到时 · 冷却剩余 ${remaining(game.cooldown)}` : '暂无游戏计时');
-    $('game-extension').hidden = !game.canExtend;
-    $('game-add').disabled = !game.canExtend;
+    const games = state.games || [];
+    const gameSignature = JSON.stringify(games.map(game => [game.package, game.canExtend, game.purpose, game.name]));
+    const gameRoot = $('game-sessions');
+    if (gameRoot.dataset.signature !== gameSignature) {
+      gameRoot.dataset.signature = gameSignature;
+      gameRoot.replaceChildren();
+      for (const game of games) {
+        const card = document.createElement('article'); card.className = 'game-card'; card.dataset.package = game.package;
+        const name = document.createElement('h3'); name.textContent = game.name;
+        const clock = document.createElement('strong'); clock.className = 'game-clock';
+        const purpose = document.createElement('p'); purpose.textContent = game.purpose;
+        card.append(name, clock, purpose);
+        if (game.canExtend) {
+          const form = document.createElement('form'); form.className = 'game-extend';
+          const input = document.createElement('input'); input.placeholder = '加时分钟数'; input.required = true;
+          input.setAttribute('aria-label', game.name + ' 加时时长');
+          const button = document.createElement('button'); button.textContent = '加时一次'; button.type = 'submit';
+          form.append(input, button);
+          form.onsubmit = event => {
+            event.preventDefault();
+            const error = bridge?.extendGame(game.package, input.value);
+            text('game-error', error || '加时已保存，本游戏本次不能再次加时。'); render();
+          };
+          card.append(form);
+        } else {
+          const note = document.createElement('small'); note.textContent = '本次加时机会已使用'; card.append(note);
+        }
+        gameRoot.append(card);
+      }
+      if (!games.length) { const empty = document.createElement('p'); empty.textContent = '打开游戏，填写目标和时长后在这里查看。'; gameRoot.append(empty); }
+    }
+    for (const card of gameRoot.querySelectorAll('.game-card')) {
+      const game = games.find(item => item.package === card.dataset.package);
+      const value = Math.ceil((game.remaining > 0 ? game.remaining : game.cooldown) / 1000);
+      card.querySelector('.game-clock').textContent = (game.remaining > 0 ? '剩余 ' : '冷却 ') + String(Math.floor(value / 60)).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
+    }
     const accessPath = 'Accessibility > Downloaded apps > Personal Dashboard App Limits';
     const accessStatus = limits.accessibilityGranted
       ? limits.accessibility ? 'App limits are active.' : 'Accessibility is on. The service is disconnected.'
@@ -83,6 +114,7 @@
       ? limits.exact ? 'Icons follow the schedule.' : 'Icon changes may be delayed until exact alarms are allowed.'
       : 'App icons remain visible.'}`);
     $('limit-error').hidden = !limits.error; text('limit-error', limits.error || '');
+    text('recovery-status', limits.recoveryGranted ? 'Authorization recovery is available after reopening Dashboard. Turn off App limits to disable protection.' : 'Automatic authorization recovery needs a one-time system permission. If Android removes accessibility authorization, enable the service again in Settings.');
     $('limit-alarm').hidden = !limits.enabled || !limits.canHide || limits.exact;
     $('limit-background').hidden = !limits.enabled || limits.backgroundAllowed;
     $('message').hidden = !state.message; text('message', state.message || '');
@@ -156,7 +188,6 @@
   $('close-device').onclick = () => $('device-dialog').close();
   for (const id of ['app-detail', 'device-dialog']) $(id).onclick = event => { if (event.target === $(id)) { const r = $(id).getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) $(id).close(); } };
   $('grant').onclick = () => bridge?.permission();
-  $('game-add').onclick = () => { text('game-error', bridge?.extendGame($('game-extra').value) || '加时已保存，本次不能再次加时。'); render(); };
   $('load-games').onclick = () => {
     $('game-apps').replaceChildren();
     for (const app of JSON.parse(bridge?.gameApps() || '[]').sort((a,b) => a.name.localeCompare(b.name))) {

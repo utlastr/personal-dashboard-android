@@ -28,6 +28,15 @@ public final class PermissionSettingsTests extends Instrumentation {
             shell("am start -W -f 268468224 -n local.personaldashboard.mobile/.MainActivity");
             MainActivity activity=launched;
             if(activity==null) throw new AssertionError("Dashboard activity did not launch");
+            runOnMainSync(()->{
+                android.view.View root=((android.view.ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0);
+                android.view.WindowInsets insets=root.getRootWindowInsets();
+                if(insets==null) throw new AssertionError("No window insets");
+                if(android.os.Build.VERSION.SDK_INT>=30) {
+                    android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());
+                    if(root.getPaddingTop()<bars.top||root.getPaddingBottom()<bars.bottom) throw new AssertionError("System bars overlap content");
+                }
+            });
             for(String action:new String[]{Settings.ACTION_ACCESSIBILITY_SETTINGS,Settings.ACTION_USAGE_ACCESS_SETTINGS,"local.personaldashboard.INVALID_SETTINGS"}) {
                 shell("am start -W -n local.personaldashboard.mobile/.MainActivity");
                 runOnMainSync(()->activity.openPermissionSettings(action));
@@ -40,7 +49,7 @@ public final class PermissionSettingsTests extends Instrumentation {
                 if(action.equals(Settings.ACTION_USAGE_ACCESS_SETTINGS)&&!resumed.contains("UsageAccessSettings")) throw new AssertionError("Wrong usage destination: "+resumed);
             }
             runOnMainSync(activity::finish);
-            result.putString("result","PASS: accessibility overview, usage access overview, unsupported-action fallback");
+            result.putString("result","PASS: safe area system bar insets, accessibility overview, usage access overview, unsupported-action fallback");
             finish(Activity.RESULT_OK,result);
         } catch(Throwable error) { result.putString("error",error.toString()); finish(Activity.RESULT_CANCELED,result); }
     }

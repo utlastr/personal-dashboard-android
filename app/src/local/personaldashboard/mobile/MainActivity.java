@@ -33,8 +33,8 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         LinearLayout shell=new LinearLayout(this); shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setBackgroundColor(Color.rgb(244,246,248)); shell.setFitsSystemWindows(true);
-        web=new WebView(this); shell.addView(web,new LinearLayout.LayoutParams(-1,0,1)); setContentView(shell);
+        shell.setBackgroundColor(Color.rgb(244,246,248));
+        web=new WebView(this); shell.addView(web,new LinearLayout.LayoutParams(-1,0,1)); setContentView(shell); SafeArea.apply(this,shell);
         web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false); web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -158,7 +158,7 @@ public final class MainActivity extends Activity {
                     .put("paired",!p.getString("token","").isEmpty()).put("version",Updates.NAME)
                     .put("synced",p.getLong("synced",0)).put("collected",p.getLong("collected",0))
                     .put("message",operation).put("limits",AppLimits.state(MainActivity.this))
-                    .put("game",GameSessions.state(MainActivity.this))
+                    .put("games",GameSessions.states(MainActivity.this))
                     .put("update",Updates.state(MainActivity.this)).toString();
             } catch(Exception error) { return "{\"message\":"+JSONObject.quote(error.toString())+"}"; }
         }
@@ -173,8 +173,8 @@ public final class MainActivity extends Activity {
             if(game) values.add(pkg); else values.remove(pkg);
             return Collector.prefs(MainActivity.this).edit().putStringSet("gamePackages",values).commit()?"":"分类保存失败";
         }
-        @JavascriptInterface public String extendGame(String duration) {
-            try { GameSessions.extend(MainActivity.this,duration); return ""; } catch(Exception e) { return e.getMessage(); }
+        @JavascriptInterface public String extendGame(String pkg,String duration) {
+            try { GameSessions.extend(MainActivity.this,pkg,duration); return ""; } catch(Exception e) { return e.getMessage(); }
         }
         @JavascriptInterface public void refresh() { MainActivity.this.refresh(false); }
         @JavascriptInterface public void limitPermission() {

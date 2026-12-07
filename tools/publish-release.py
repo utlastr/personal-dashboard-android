@@ -43,7 +43,7 @@ def api(url,method='GET',body=None,file=None):
     result=subprocess.run(args,input=headers,capture_output=True,text=True)
     if result.returncode: raise RuntimeError('GitHub request failed: '+result.stdout[:500]+result.stderr[:500])
     return json.loads(result.stdout) if result.stdout else {}
-notes='Fixes permission settings buttons: opens the public accessibility overview instead of OEM-specific service details that can show an error. Usage access opens its public overview too. Unsupported settings actions fall back to main system settings. Game timers and search-only covers from 0.1.13 are retained; actual third-party app UI versions still require device validation.'
+notes='Each game now has its own persistent goal, countdown, one extension and ten-minute cooldown; legacy sessions migrate to their original game. Rebuilt game-entry form and separate timer cards with system-bar, cutout and keyboard safe areas. Optional WRITE_SECURE_SETTINGS setup authorization enables accessibility recovery after reopening Dashboard on OEM phones that revoke it. This optional permission is not granted by a normal APK install; ordinary accessibility still works without it. Third-party search-only UI compatibility still requires real-app validation.'
 release=api('https://api.github.com/repos/utlastr/personal-dashboard-android/releases','POST',dict(tag_name='v'+version,target_commitish='main',name='Personal Dashboard '+version,body=notes,draft=True))
 for file in (apk,ROOT/'output/update-manifest.json',source):
     result=api(release['upload_url'].split('{')[0]+'?name='+file.name,'POST',file=file)

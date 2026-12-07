@@ -16,7 +16,7 @@
 <div id="permission" hidden><p>Usage access is off.</p><button id="grant">Open usage access settings</button></div>
 <div id="limit-notice" hidden><p id="limit-notice-text"></p><button id="limit-grant">Open accessibility settings</button></div>
 <div id="message" role="status" hidden></div>
-<section class="usage-panel"><h2>游戏计时</h2><p id="game-status" role="status"></p><p>确认目标后连续倒计时；最终结束后所有游戏冷却 10 分钟。</p><div id="game-extension" hidden><input id="game-extra" placeholder="加时，例如 5、10m" aria-label="加时时长"><button id="game-add">使用唯一一次加时</button></div><p id="game-error" role="status"></p></section>
+<section class="usage-panel game-panel"><div class="section-head"><h2>游戏计时</h2><span>每个游戏独立</span></div><p>每次确认目标后连续计时 · 可加时一次 · 冷却 10 分钟</p><div id="game-sessions"></div><p id="game-error" role="status"></p></section>
 <section class="usage-panel app-panel"><div class="section-head"><h2>App usage</h2></div><div id="apps" class="rows"></div></section>
 <footer><span id="sync-state"></span><span id="collect-state"></span></footer>
 </main>
@@ -34,6 +34,7 @@
 <label class="limit-switch"><input id="limits-enabled" type="checkbox" checked>Enable daily app limits</label>
 <p>Bilibili 22:00–23:00<br>Douyin 16:30–18:00</p>
 <p id="limit-status" role="status"></p>
+<p id="recovery-status" role="status"></p>
 <p id="limit-error" role="status" hidden></p>
 <div class="update-actions"><button id="limit-access">Open accessibility settings</button><button id="limit-background" hidden>Allow background activity</button><button id="limit-alarm" hidden>Allow exact alarms</button></div>
 <form id="config"><label for="name">Device name</label><input id="name" required maxlength="80">

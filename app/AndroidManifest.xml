@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.personaldashboard.mobile" android:versionCode="15" android:versionName="0.1.14">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.personaldashboard.mobile" android:versionCode="16" android:versionName="0.1.15">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
     <queries>
         <package android:name="tv.danmaku.bili"/>
         <package android:name="com.bilibili.app.in"/>

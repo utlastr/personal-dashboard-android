@@ -13,7 +13,7 @@ work=ROOT/'.local/game-tests'
 work.mkdir(exist_ok=True)
 adb=SDK/'android-sdk/platform-tools/adb.exe'
 def device(*args):
-    result=subprocess.run([str(adb),'-s','emulator-5592',*args],capture_output=True,text=True,timeout=60)
+    result=subprocess.run([str(adb),'-s','emulator-5592',*args],capture_output=True,text=True,encoding='utf-8',timeout=60)
     if result.returncode: raise RuntimeError(result.stderr+result.stdout)
     return result.stdout
 if 'emulator-5592' not in subprocess.check_output([str(adb),'devices'],text=True):

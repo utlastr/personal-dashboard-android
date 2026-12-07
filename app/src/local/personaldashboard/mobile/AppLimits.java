@@ -120,6 +120,7 @@ final class AppLimits {
             .anyMatch(id->service.equals(ComponentName.unflattenFromString(id)));
         AlarmManager alarms=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
         return new JSONObject().put("enabled",enabled(c)).put("canHide",hiding).put("accessibility",access)
+            .put("recoveryGranted",c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")==PackageManager.PERMISSION_GRANTED)
             .put("backgroundAllowed",((android.os.PowerManager)c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName()))
             .put("accessibilityGranted",granted)
             .put("exact",Build.VERSION.SDK_INT<31 || alarms.canScheduleExactAlarms())

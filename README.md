@@ -16,7 +16,25 @@ The PC overview displays the PC, work phone and personal phone side by side.
 
 Build output:
 
-`output/PersonalDashboard-0.1.14.apk` (Android 9+, ARM64 and x86_64)
+`output/PersonalDashboard-0.1.15.apk` (Android 9+, ARM64 and x86_64)
+
+0.1.15 gives each game its own saved countdown, one extension and ten-minute
+cooldown. Existing 0.1.13/0.1.14 state migrates only to its original game.
+Dashboard displays separate cards; switching games does not reset another
+game's timer. Game entry now uses a scrollable form, labeled fields, duration
+presets, and system-bar/cutout/keyboard insets. Dashboard uses native insets too.
+Design references: Android edge-to-edge Views guidance and Material 3 text-field
+guidelines (https://developer.android.com/develop/ui/views/layout/edge-to-edge
+and https://m3.material.io/components/text-fields/guidelines).
+
+Some OEM phones remove accessibility authorization after force-stop. If a user
+has enabled protection and the optional WRITE_SECURE_SETTINGS permission was
+granted during device setup, the foreground protection service restores its
+own accessibility entry, preserving other services. Recovery resumes after
+Dashboard is reopened; no app can execute while force-stopped. Without this
+optional permission, ordinary accessibility operation remains available, but
+OEM-revoked authorization must be restored manually. Turn off App limits to
+disable recovery. This permission is not granted by an ordinary APK install.
 
 0.1.14 opens the public accessibility settings overview instead of OEM service
 details that can open to an error page. Usage access also opens its public
@@ -26,7 +44,7 @@ routes with `python tools/test-game-limits.py --settings`.
 0.1.13 adds a required goal and duration gate for Android-classified games and
 manually added game packages. The continuous timer survives app restarts, allows
 one extension from Dashboard (including immediately after expiry), and applies
-a shared ten-minute cooldown after the final deadline. Expired games are sent
+a ten-minute cooldown after the final deadline (per game in 0.1.15). Expired games are sent
 to Home; this does not kill the game process. Reboot invalidates the timer and
 starts a fresh cooldown without restoring the extension. Accessibility must stay
 enabled. System force-stop or revoked permissions cannot be prevented.

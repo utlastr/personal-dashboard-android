@@ -21,3 +21,6 @@
 .app-meta .duration { color: var(--sp-ink-soft); }
 #screen-time-total { color: var(--sp-muted); }
 #summary-selection:empty, #detail-selection:empty { display: none; }
+
+/* Independent game timers, comfortable touch targets and narrow-screen wrapping. */
+.game-panel .section-head{margin-top:0}.game-card{padding:20px;margin:12px 0;border:1px solid var(--sp-line);border-radius:18px;background:#f7f9fc}.game-card h3{font-size:16px;margin:0 0 12px;overflow-wrap:anywhere}.game-clock{font-size:30px;color:var(--sp-digital);font-variant-numeric:tabular-nums}.game-card p{margin:12px 0}.game-extend{display:flex;gap:10px;flex-wrap:wrap}.game-extend input{flex:1;min-width:120px;width:auto}.game-extend button{min-height:48px}.game-card small{color:var(--sp-muted)}.game-panel>p{color:var(--sp-muted)}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
