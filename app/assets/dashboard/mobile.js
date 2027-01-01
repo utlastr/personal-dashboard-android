@@ -163,6 +163,14 @@
     text('sync-state', state.server ? `Pending sync: ${state.pending || 0}` : 'Desktop disconnected');
     text('collect-state', state.collected ? `Collected at ${new Date(state.collected).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})}` : '');
     text('version', `Personal Dashboard ${state.version}`);
+    const setup = state.setup || {}, desktop = setup.desktop || {};
+    const missing = [];
+    if (!setup.usbDebugging) missing.push('USB debugging');
+    if (!setup.usage) missing.push('usage access');
+    if (!setup.permissions?.accessibilityGranted) missing.push('accessibility');
+    const pending = setup.requested > setup.acknowledged;
+    text('setup-status', `${missing.length ? `Needs attention: ${missing.join(', ')}.` : 'Phone permissions are enabled.'} ${pending ? 'USB setup check pending. Connect to the dashboard PC.' : desktop.status || ''}`);
+    text('proxy-status', !setup.clashInstalled ? 'Clash Meta is not installed.' : desktop.proxy?.status || 'Clash routing has not been verified by the dashboard PC.');
     text('update-status', state.update?.status || 'Checks for updates daily in the background.');
     $('check-update').disabled = !!state.update?.busy;
     $('install').hidden = !state.update?.available || !!state.update?.busy;

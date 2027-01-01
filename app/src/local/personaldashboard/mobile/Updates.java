@@ -14,8 +14,8 @@ import java.util.*;
 import org.json.*;
 
 final class Updates {
-    static final int VERSION=17;
-    static final String NAME="0.1.16";
+    static final int VERSION=20;
+    static final String NAME="0.1.19";
     static final String REPOSITORY="utlastr/personal-dashboard-android";
     static final String RELEASES="https://github.com/"+REPOSITORY+"/releases/";
     static final String API="https://api.github.com/repos/"+REPOSITORY+"/releases/";
@@ -137,6 +137,7 @@ final class Updates {
     static boolean run(Context context,boolean force) {
         synchronized(Updates.class) { if(busy) return true; busy=true; }
         try {
+            SetupChecks.run(context,force);
             SharedPreferences prefs=Collector.prefs(context);
             long now=System.currentTimeMillis();
             if(!force && !due(now,prefs.getLong("updateChecked",0),prefs.getLong("updateAttempted",0))) return true;

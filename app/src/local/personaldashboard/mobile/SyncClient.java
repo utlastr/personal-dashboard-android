@@ -45,6 +45,19 @@ final class SyncClient {
     static synchronized void sync(Context context) throws Exception {
         if(Collector.prefs(context).getString("server","").isEmpty()) return;
         try(Store store=new Store(context)) {
+            long cursor=Collector.prefs(context).getLong("historyCursor",0);
+            JSONArray restored;
+            do {
+                JSONObject history=request(context,"/mobile/v1/history?device="+Collector.device(context)+"&after="+cursor,null);
+                restored=history.getJSONArray("sessions");
+                for(int i=0;i<restored.length();i++) {
+                    JSONObject row=restored.getJSONObject(i);
+                    store.insert(new ForegroundParser.Session(row.getString("pkg"),row.optString("activity"),
+                        row.getLong("start"),row.getLong("end")),row.getString("app"),row.getString("role"));
+                }
+                cursor=history.getLong("cursor");
+                Collector.prefs(context).edit().putLong("historyCursor",cursor).commit();
+            } while(restored.length()==300);
             JSONArray pending;
             do {
                 pending=store.pending("synced",300);

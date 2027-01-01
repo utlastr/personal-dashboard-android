@@ -166,6 +166,7 @@ public final class MainActivity extends Activity {
                     .put("synced",p.getLong("synced",0)).put("collected",p.getLong("collected",0))
                     .put("message",operation).put("limits",AppLimits.state(MainActivity.this))
                     .put("games",GameSessions.states(MainActivity.this))
+                    .put("setup",SetupChecks.state(MainActivity.this))
                     .put("update",Updates.state(MainActivity.this)).toString();
             } catch(Exception error) { return "{\"message\":"+JSONObject.quote(error.toString())+"}"; }
         }
@@ -219,6 +220,7 @@ public final class MainActivity extends Activity {
                 if(token.isEmpty() && !server.equals(p.getString("server",""))) throw new IllegalArgumentException("Enter the pairing code for the new server address.");
                 SharedPreferences.Editor editor=p.edit().putString("role",role).putString("name",config.getString("name"))
                     .putString("server",server);
+                if(!server.equals(p.getString("server",""))) editor.remove("historyCursor");
                 if(!token.isEmpty()) editor.putString("token",token);
                 editor.commit(); MainActivity.this.refresh(false); return "";
             } catch(Exception error) { return error.getMessage(); }

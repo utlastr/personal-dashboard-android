@@ -1,5 +1,82 @@
 # Personal Dashboard Android
 
+## USB Phone Operations
+
+`python tools/phone_control.py status` discovers the single attached authorized
+phone and reports its actual model and lock state. Multiple devices require
+`--serial SERIAL` before the command. Use `layout` to inspect the current screen,
+then `click --id ID`, `click --text TEXT` or `click --description DESCRIPTION`.
+Clicks require a unique enabled target in a freshly queried hierarchy. Reinspect
+with `layout` after each action. `key KEYCODE_BACK`, `key KEYCODE_HOME` and
+`key KEYCODE_WAKEUP` operate navigation. `push SOURCE DESTINATION` and
+`pull SOURCE DESTINATION` transfer accessible files. `screenshot` writes PNG to
+stdout, allowing in-memory inspection without saving a screenshot copy.
+`app PACKAGE` opens its launcher activity; `type --id FIELD VALUE` replaces a
+focused, non-password ASCII field; `scroll --id CONTAINER up` scrolls the current
+container. `click --within-text LABEL --id ID` scopes repeated controls to a
+unique observed row. `--allow-label` explicitly taps a visible label's own bounds
+when OEM metadata omits a usable clickable parent. Screen-wide ancestors are
+rejected, and hierarchies must match the focused window before control proceeds.
+
+This uses USB ADB, not Windows mouse automation. It requires the phone's existing
+USB debugging trust and an unlocked screen for protected foreground tasks.
+It does not grant access to other apps' private directories, root the device,
+disable authentication or enable network ADB. This is a reusable command entry
+point. The existing desktop mobile service now includes a USB companion.
+
+## 0.1.19 Device Setup Checks
+
+Manual and scheduled update checks queue a per-phone setup check before contacting
+GitHub. The desktop mobile service checks connected, USB-authorized phones every
+20 seconds and after reconnecting. It grants Dashboard's declared recovery
+permission, usage access and its own battery exemption when missing, then reads
+the actual state back. It preserves all other accessibility services and only
+recovers Dashboard accessibility after the user has previously enabled it.
+First-time USB trust, secure unlock and OEM restricted-setting confirmation may
+still require normal system confirmation. It never enables network ADB or root.
+
+Manual checks also prepare the approved Tokyo residential / Tokyo or Japan
+dedicated nodes from the existing PC profile and verify the transferred file's
+SHA-256. On an unlocked phone with Dashboard in front, the companion uses Clash's
+normal local-file import screens to update only `PD-Tokyo-Japan`, preserving
+other profiles. It checks Rule mode and live log matches for ChatGPT, Claude,
+Bilibili and TapTap, plus the exit country. Background checks stage the file but
+do not open Clash screens. Unavailable devices retain a pending request; failed
+checks report attention required and are never presented as verified.
+Provider node labels do not prove residential status or a specific city.
+Node credentials stay in `.local/mobile-proxy/`, outside APKs and source archives.
+The setup content provider accepts only Dashboard's UID and the authorized USB
+shell UID. It exposes setup metadata, not files, tokens or arbitrary commands.
+This companion needs the desktop service running; the phone cannot grant itself
+ADB trust or protected permissions when the PC is shut down.
+
+## 0.1.17 History Retention
+
+New installations use the Android ID scoped to device, Android user and signing
+key as their sync identity. Existing paired IDs are retained. Reinstalling an
+older random-ID installation still needs explicit device reconciliation; a
+factory reset, Android-user change or signing-key change can create a new identity.
+Pairing settings must be entered again after uninstalling.
+
+Initial collection requests up to 30 days of events, but Android documents that
+event details are only kept for a few days. This is a request window, not a
+promise of 30 recoverable days. Collection remains subject to usage permission,
+JobScheduler delays, OEM battery management and force-stop restrictions.
+
+The authenticated PC sync service keeps sessions independently of the phone,
+deduplicates overlapping re-collected intervals per device/package, and provides
+paged history restoration to paired phones. Daily SQLite snapshots are written
+to `.local/mobile-service/backups`; history and snapshots are not pruned.
+This protects already-synced records from phone uninstall, not unsynced records
+or PC disk loss. A separate-disk backup is still needed for disk-loss protection.
+
+The PC device overview now adds all known device durations and app totals.
+Simultaneous use of two devices counts twice; this is device-hours, not a union
+of wall-clock time. Missing devices and read failures are not fabricated as usage.
+
+References: https://developer.android.com/reference/android/app/usage/UsageStatsManager#queryEvents(long,long)
+and https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.backup
+
 Android companion for the local Personal Dashboard.
 
 The mobile collector reuses the ActivityWatch Android data engine and session

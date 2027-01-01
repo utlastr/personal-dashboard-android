@@ -18,14 +18,19 @@ final class Collector {
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("dashboard",0); }
     static synchronized String device(Context c) {
         SharedPreferences p=prefs(c); String id=p.getString("device","");
-        if(id.isEmpty()) { id="android-"+UUID.randomUUID().toString().substring(0,12); p.edit().putString("device",id).commit(); }
+        if(id.isEmpty()) {
+            String androidId=android.provider.Settings.Secure.getString(c.getContentResolver(),android.provider.Settings.Secure.ANDROID_ID);
+            // ANDROID_ID is scoped to device, user and signing key; retain legacy IDs already paired.
+            id=androidId==null||androidId.isEmpty()?"android-"+UUID.randomUUID().toString():"android-"+androidId;
+            p.edit().putString("device",id).commit();
+        }
         return id;
     }
     static String bucket(Context c) { return "aw-watcher-android_"+device(c); }
     static synchronized void collect(Context c) throws Exception {
         if(!allowed(c)) return;
         SharedPreferences p=prefs(c); long now=System.currentTimeMillis();
-        long since=Math.max(now-7*86400000L,p.getLong("cursor",now-86400000L));
+        long since=Math.max(now-30*86400000L,p.getLong("cursor",now-30*86400000L));
         UsageEvents events=((UsageStatsManager)c.getSystemService(Context.USAGE_STATS_SERVICE)).queryEvents(since,now);
         if(events==null) throw new IllegalStateException("Usage data is unavailable. Unlock the device and try again.");
         ArrayList<ForegroundParser.Event> raw=new ArrayList<>();

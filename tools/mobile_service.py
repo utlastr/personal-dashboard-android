@@ -32,6 +32,7 @@ HOST = os.environ.get("PERSONAL_DASHBOARD_MOBILE_HOST", "0.0.0.0")
 PORT = int(os.environ.get("PERSONAL_DASHBOARD_MOBILE_PORT", "5668"))
 AW_SERVER = os.environ.get("PERSONAL_DASHBOARD_AW_SERVER", "http://127.0.0.1:5600")
 FORWARD_LOCK = threading.Lock()
+BACKUP_LOCK = threading.Lock()
 
 
 def token() -> str:
@@ -68,7 +69,32 @@ def init_db() -> None:
             updated INTEGER NOT NULL, metadata_pending INTEGER DEFAULT 1)""")
         db.execute("""INSERT OR IGNORE INTO devices(device,name,role,updated)
             SELECT s.device,s.name,s.role,MAX(s.received) FROM sessions s GROUP BY s.device""")
+        db.execute("CREATE INDEX IF NOT EXISTS sessions_device_interval ON sessions(device,pkg,start,end)")
     token()
+
+
+def backup_database():
+    """Keep independent daily snapshots; never prune historical usage automatically."""
+    if not BACKUP_LOCK.acquire(blocking=False):
+        return
+    try:
+        folder = STATE / "backups"
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / (datetime.date.today().isoformat() + ".sqlite3")
+        if target.exists():
+            return
+        temporary = target.with_suffix(".tmp")
+        with database() as source:
+            destination = sqlite3.connect(temporary)
+            try:
+                source.backup(destination)
+                if destination.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                    raise RuntimeError("Backup integrity check failed")
+            finally:
+                destination.close()
+        temporary.replace(target)
+    finally:
+        BACKUP_LOCK.release()
 
 
 def aw_request(method: str, path: str, body: object = None):
@@ -146,11 +172,26 @@ def forward_pending():
 def retry_worker():
     while True:
         try:
+            backup_database()
+        except Exception:
+            pass
+        try:
             forward_devices()
         except Exception:
             pass
         try:
             forward_pending()
+        except Exception:
+            pass
+        time.sleep(20)
+
+
+def usb_worker():
+    from phone_setup import Companion
+    phones = Companion()
+    while True:
+        try:
+            phones.poll()
         except Exception:
             pass
         time.sleep(20)
@@ -198,12 +239,24 @@ def accept(payload: dict) -> int:
             if not isinstance(raw, dict):
                 raise ValueError("invalid session")
             row = validate_session({**raw, "device": device, "name": name, "role": raw.get("role",role)})
-            inserted = db.execute(
-                "INSERT OR IGNORE INTO sessions(id,device,name,role,start,end,pkg,app,activity,purpose,received) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                (*row.values(), __import__("time").time_ns()),
-            ).rowcount
-            if inserted:
-                accepted.append(row)
+            if db.execute("SELECT 1 FROM sessions WHERE device=? AND id=?", (device,row["id"])).fetchone():
+                continue
+            # Reinstall/backfill can split the same event at different boundaries.
+            cursor, gaps = row["start"], []
+            for a,b in db.execute("SELECT start,end FROM sessions WHERE device=? AND pkg=? AND end>? AND start<? ORDER BY start",
+                                  (device,row["pkg"],row["start"],row["end"])):
+                if a > cursor:
+                    gaps.append((cursor,a))
+                cursor = max(cursor,b)
+            if cursor < row["end"]:
+                gaps.append((cursor,row["end"]))
+            for a,b in gaps:
+                part = {**row,"start":a,"end":b}
+                part["id"] = row["id"] if a == row["start"] and b == row["end"] else f'{row["id"]}:gap:{a}:{b}'
+                db.execute(
+                    "INSERT OR IGNORE INTO sessions(id,device,name,role,start,end,pkg,app,activity,purpose,received) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (*part.values(), time.time_ns()),
+                )
     return len(sessions)
 
 
@@ -253,6 +306,16 @@ def shared_state():
     return {"devices":[dict(row) for row in rows],"pending":pending,"updated":int(time.time()*1000)}
 
 
+def history(device, after):
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}",device) or after < 0:
+        raise ValueError("invalid history cursor")
+    with database() as db:
+        db.row_factory=sqlite3.Row
+        rows=db.execute("SELECT rowid AS cursor,id,start,end,pkg,app,activity,role FROM sessions WHERE device=? AND rowid>? ORDER BY rowid LIMIT 300",
+                        (device,after)).fetchall()
+    return {"sessions":[dict(row) for row in rows],"cursor":rows[-1]["cursor"] if rows else after}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "PersonalDashboardMobile/0.1"
 
@@ -275,7 +338,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             self.json(401, {"error": "unauthorized"})
             return
-        if self.path == "/mobile/v1/update":
+        parsed=urllib.parse.urlparse(self.path)
+        if parsed.path == "/mobile/v1/history":
+            try:
+                query=urllib.parse.parse_qs(parsed.query)
+                self.json(200,history(query.get("device",[""])[0],int(query.get("after",["0"])[0])))
+            except (ValueError,TypeError):
+                self.json(400,{"error":"invalid history query"})
+        elif self.path == "/mobile/v1/update":
             try:
                 manifest,apk = release()
             except (OSError,ValueError,KeyError):
@@ -322,5 +392,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     init_db()
     threading.Thread(target=retry_worker,daemon=True).start()
+    threading.Thread(target=usb_worker,daemon=True).start()
     print(f"Personal Dashboard mobile service listening on {HOST}:{PORT}")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

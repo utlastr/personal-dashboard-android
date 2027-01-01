@@ -13,15 +13,19 @@ final class SearchOnlyGuard {
     private boolean searching;
     private boolean awaitingSearch;
     private long requested;
+    private final java.util.Set<String> browsing=new java.util.HashSet<>();
     SearchOnlyGuard(AccessibilityService s) { service=s; }
     static boolean homeLabel(String text) {
-        return text.equals("推荐")||text.equals("首页")||text.equals("精选")||text.equals("关注")||text.equals("朋友")||text.equals("同城")||text.equals("商城")||text.equals("直播");
+        return text.equals("推荐")||text.equals("首页")||text.equals("精选");
     }
     private boolean home(AccessibilityNodeInfo node,int depth) {
         if(node==null||depth>30) return false;
         String text=node.getText()==null?"":node.getText().toString();
         String desc=node.getContentDescription()==null?"":node.getContentDescription().toString();
-        if(node.isSelected()&&(homeLabel(text)||homeLabel(desc))) return true;
+        String id=node.getViewIdResourceName()==null?"":node.getViewIdResourceName().toLowerCase(java.util.Locale.ROOT);
+        String role=node.getClassName()==null?"":node.getClassName().toString();
+        boolean navigation=id.contains("tab")||id.contains("navigation")||role.contains("Tab");
+        if(node.isVisibleToUser()&&node.isSelected()&&navigation&&(homeLabel(text)||homeLabel(desc))) return true;
         for(int i=0;i<node.getChildCount();i++) {
             AccessibilityNodeInfo child=node.getChild(i);
             if(child==null) continue;
@@ -44,15 +48,17 @@ final class SearchOnlyGuard {
         return null;
     }
     void update(String pkg,AccessibilityNodeInfo root) {
-        if(!AppLimits.restricted(pkg)||!AppLimits.enabled(service)) { reset(); return; }
-        if(!pkg.equals(current)) { current=pkg; searching=false; awaitingSearch=false; }
+        if(!AppLimits.enabled(service)) { reset(); return; }
+        if(!AppLimits.restricted(pkg)) { hide(); return; }
+        if(!pkg.equals(current)) { current=pkg; searching=browsing.contains(pkg); awaitingSearch=false; }
         boolean homepage=home(root,0);
         if(awaitingSearch) {
-            if(homepage&&android.os.SystemClock.elapsedRealtime()-requested<1500) { show(); return; }
+            if(android.os.SystemClock.elapsedRealtime()-requested<1500) { hide(); return; }
             awaitingSearch=false;
             searching=!homepage;
         }
         if(homepage) searching=false;
+        if(searching) browsing.add(pkg); else browsing.remove(pkg);
         if(!searching) show(); else hide();
     }
     private void show() {
@@ -71,7 +77,10 @@ final class SearchOnlyGuard {
                 if(target.isClickable()) { opened=target.performAction(AccessibilityNodeInfo.ACTION_CLICK); target.recycle(); break; }
                 AccessibilityNodeInfo parent=target.getParent(); target.recycle(); target=parent;
             }
-            if(opened) { awaitingSearch=true; requested=android.os.SystemClock.elapsedRealtime(); }
+            if(opened) {
+                awaitingSearch=true; searching=true; browsing.add(current);
+                requested=android.os.SystemClock.elapsedRealtime(); hide();
+            }
             else Toast.makeText(service,"未找到此版本的搜索入口，推荐页继续屏蔽",Toast.LENGTH_SHORT).show();
         });
         WindowManager.LayoutParams params=new WindowManager.LayoutParams(-1,-1,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -82,5 +91,5 @@ final class SearchOnlyGuard {
     void hide() {
         if(cover!=null) { try { service.getSystemService(WindowManager.class).removeView(cover); } catch(RuntimeException ignored) {} cover=null; }
     }
-    void reset() { hide(); current=""; searching=false; awaitingSearch=false; }
+    void reset() { hide(); current=""; searching=false; awaitingSearch=false; browsing.clear(); }
 }
